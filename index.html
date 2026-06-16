@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS Premium Velvet Series</title>
+<style>
+  /* Pengaturan dasar layar HP */
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    background-color: #f8f9fa;
+  }
+  .app-container {
+    max-width: 480px; /* Ukuran maksimal layar HP */
+    margin: 0 auto;
+    background: white;
+    min-height: 100vh;
+    position: relative;
+    padding-bottom: 90px; /* Jarak untuk tombol melayang di bawah */
+    box-shadow: 0 0 15px rgba(0,0,0,0.1);
+  }
+
+  /* Header & Pencarian (Sticky) */
+  .header {
+    position: sticky;
+    top: 0;
+    background: white;
+    padding: 15px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    z-index: 10;
+  }
+  .brand-tagline {
+    text-align: center;
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 10px;
+    font-style: italic;
+  }
+  .search-bar {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 14px;
+    background-color: #f8f9fa;
+  }
+
+  /* Kategori */
+  .categories {
+    display: flex;
+    overflow-x: auto;
+    padding: 10px 15px;
+    gap: 10px;
+    border-bottom: 1px solid #eee;
+    white-space: nowrap;
+    scrollbar-width: none; /* Menyembunyikan scrollbar */
+  }
+  .categories::-webkit-scrollbar { display: none; }
+  .cat-chip {
+    padding: 8px 16px;
+    background: #f0f0f0;
+    border-radius: 20px;
+    font-size: 14px;
+    border: none;
+    cursor: pointer;
+  }
+  .cat-chip.active {
+    background: #333;
+    color: white;
+  }
+
+  /* Daftar Produk */
+  .product-list {
+    padding: 0 15px;
+  }
+  .product-item {
+    display: flex;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .product-img {
+    width: 60px;
+    height: 60px;
+    background: #f0f0f0;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin-right: 15px;
+  }
+  .product-info {
+    flex: 1;
+  }
+  .product-name {
+    margin: 0 0 4px 0;
+    font-size: 16px;
+    color: #333;
+  }
+  .product-price {
+    margin: 0;
+    color: #666;
+    font-size: 14px;
+  }
+  
+  /* Tombol Tambah & Status Habis */
+  .add-btn {
+    background: #007bff;
+    color: white;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+  .add-btn:active {
+    background: #0056b3;
+  }
+  .out-of-stock {
+    color: #dc3545;
+    font-size: 14px;
+    font-weight: bold;
+    padding-right: 5px;
+  }
+
+  /* Floating Action Button (Keranjang) */
+  .fab {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 40px);
+    max-width: 440px;
+    background: #28a745;
+    color: white;
+    padding: 16px;
+    border-radius: 12px;
+    border: none;
+    font-size: 16px;
+    font-weight: bold;
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+    cursor: pointer;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="header">
+    <div class="brand-tagline">"Creamy susunya, nagih kopinya."</div>
+    <input type="text" class="search-bar" placeholder="🔍 Cari produk atau barcode...">
+  </div>
+
+  <div class="categories">
+    <button class="cat-chip active">Semua</button>
+    <button class="cat-chip">Minuman</button>
+    <button class="cat-chip">Cemilan</button>
+  </div>
+
+  <div class="product-list" id="productList">
+    </div>
+
+  <button class="fab" id="cartBtn">
+    <span id="cartCount">🛒 Lihat Pesanan (0)</span>
+    <span id="cartTotal">Rp 0</span>
+  </button>
+</div>
+
+<script>
+  // Data Produk
+  const products = [
+    { id: 1, name: "Aren Latte", price: 18000, stock: 50, img: "☕" },
+    { id: 2, name: "Matcha", price: 22000, stock: 30, img: "🍵" },
+    { id: 3, name: "Chocolate", price: 20000, stock: 15, img: "🍫" },
+    { id: 4, name: "Classic Latte", price: 15000, stock: 20, img: "🥤" },
+    { id: 5, name: "Vanilla Cream", price: 20000, stock: 0, img: "🥛" } // Contoh produk habis
+  ];
+
+  let totalItems = 0;
+  let totalPrice = 0;
+
+  // Fungsi untuk menampilkan produk ke layar
+  function renderProducts() {
+    const list = document.getElementById('productList');
+    let htmlContent = '';
+
+    products.forEach(p => {
+      let actionElement = '';
+      let opacityStyle = '';
+
+      // Cek apakah stok habis
+      if (p.stock > 0) {
+        actionElement = `<button class="add-btn" onclick="addToCart(${p.price})">+</button>`;
+      } else {
+        actionElement = `<span class="out-of-stock">(Habis)</span>`;
+        opacityStyle = `style="opacity: 0.5;"`; // Merdudupkan produk yang habis
+      }
+
+      // Format harga ke Rupiah
+      const hargaRupiah = new Intl.NumberFormat('id-ID').format(p.price);
+
+      htmlContent += `
+        <div class="product-item" ${opacityStyle}>
+          <div class="product-img">${p.img}</div>
+          <div class="product-info">
+            <h4 class="product-name">${p.name}</h4>
+            <p class="product-price">Rp ${hargaRupiah} <small>(Stok: ${p.stock})</small></p>
+          </div>
+          ${actionElement}
+        </div>
+      `;
+    });
+
+    list.innerHTML = htmlContent;
+  }
+
+  // Fungsi untuk menambah ke keranjang
+  function addToCart(price) {
+    totalItems++;
+    totalPrice += price;
+    
+    // Perbarui teks di tombol melayang
+    document.getElementById('cartCount').innerText = `🛒 Lihat Pesanan (${totalItems})`;
+    document.getElementById('cartTotal').innerText = `Rp ${new Intl.NumberFormat('id-ID').format(totalPrice)}`;
+  }
+
+  // Jalankan fungsi saat halaman dibuka
+  renderProducts();
+</script>
+
+</body>
+</html>
